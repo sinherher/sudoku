@@ -27,7 +27,6 @@ export function createSudokuServer(options = {}) {
       const reqUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 
       res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('X-Frame-Options', 'DENY');
       res.setHeader('Referrer-Policy', 'same-origin');
 
       if (req.method === 'GET' && reqUrl.pathname === '/api/health') {
@@ -44,6 +43,14 @@ export function createSudokuServer(options = {}) {
             uptime: Math.round(process.uptime()),
           })
         );
+        return;
+      }
+
+      if (req.method === 'GET' && reqUrl.pathname === '/api/caddy-ask') {
+        const domain = (reqUrl.searchParams.get('domain') || '').toLowerCase();
+        const allowed = domain === 'etender-h.toniclab.ai';
+        res.writeHead(allowed ? 200 : 403, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end(allowed ? 'ok' : 'denied');
         return;
       }
 

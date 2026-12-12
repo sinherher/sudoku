@@ -1,9 +1,24 @@
-etender-h.toniclab.ai {
-    encode zstd gzip
-    reverse_proxy 127.0.0.1:3000
+{
+	on_demand_tls {
+		ask http://127.0.0.1:3000/api/caddy-ask
+	}
 }
 
-http:// {
-    encode zstd gzip
-    reverse_proxy 127.0.0.1:3000
+etender-h.toniclab.ai {
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}
+
+https://129.121.94.133 {
+	tls internal
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}
+
+http://129.121.94.133, http:// {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
 }
