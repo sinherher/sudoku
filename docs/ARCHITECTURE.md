@@ -32,8 +32,8 @@ flowchart LR
 
 | Component | File | Responsibility |
 | :--- | :--- | :--- |
-| **Reverse Proxy** | [`deploy/Caddyfile`](../deploy/Caddyfile) | Terminates TLS via Let's Encrypt (`on_demand_tls` for `etender-h.toniclab.ai`), serves internal TLS for direct IP HTTPS fallback, compresses static responses (`zstd`, `gzip`), and upgrades `/ws` WebSocket connections. |
-| **HTTP & WS Server** | [`src/server.js`](../src/server.js) | Serves static assets from [`public/`](../public), exposes `/api/health` and `/api/caddy-ask`, and attaches the `/ws` `WebSocketServer` with a 25-second ping/pong heartbeat. |
+| **Reverse Proxy** | [`deploy/Caddyfile`](../deploy/Caddyfile) | Terminates TLS via Let's Encrypt (`on_demand_tls` for `etender-h.toniclab.ai`), serves internal TLS for direct IP HTTPS fallback, routes `/sudoku` & `/sudoku/*` to `127.0.0.1:3000` (including WebSocket upgrades), and serves `/var/www/html` for root and sibling projects. |
+| **HTTP & WS Server** | [`src/server.js`](../src/server.js) | Serves static assets from [`public/`](../public) under `BASE_PATH` (`""` locally, `"/sudoku"` in production), exposes `/api/health`, `/sudoku/api/health`, and `/api/caddy-ask`, and handles `/sudoku/ws` + `/ws` WebSocket upgrades with a 25-second ping/pong heartbeat. |
 | **Multiplayer Engine** | [`src/game-manager.js`](../src/game-manager.js) | Owns in-memory rooms, per-difficulty Quick Match queues, Solo Practice sessions, player reconnect grace timers, server-authoritative move validation, series scores, and rate-limited emoji reactions. |
 | **Sudoku Engine** | [`src/sudoku.js`](../src/sudoku.js) | Generates unbiased solved 9×9 grids and digs difficulty-calibrated puzzles whose uniqueness is proven via bitmask MRV backtracking. |
 

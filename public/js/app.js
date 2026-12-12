@@ -319,6 +319,11 @@ function updateNotesUi() {
   el.btnUndo.disabled = !boardCtrl.canUndo();
 }
 
+function getInviteUrl(code) {
+  const basePath = window.location.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '');
+  return `${window.location.origin}${basePath}/?room=${encodeURIComponent(code)}`;
+}
+
 function renderRoomState(room) {
   state.room = room;
   const tr = t();
@@ -330,7 +335,7 @@ function renderRoomState(room) {
     setView('room');
     el.resultModal.hidden = true;
     el.roomCodeDisplay.textContent = room.code;
-    el.inviteUrlInput.value = `${window.location.origin}/?room=${encodeURIComponent(room.code)}`;
+    el.inviteUrlInput.value = getInviteUrl(room.code);
 
     const p0 = room.players.find((p) => p.slot === 0);
     const p1 = room.players.find((p) => p.slot === 1);
@@ -830,7 +835,7 @@ el.inviteUrlInput.addEventListener('click', () => {
 
 el.btnCopyLink.addEventListener('click', async () => {
   if (!state.room?.code) return;
-  const inviteUrl = `${window.location.origin}/?room=${encodeURIComponent(state.room.code)}`;
+  const inviteUrl = getInviteUrl(state.room.code);
   const tr = t();
 
   let copied = false;

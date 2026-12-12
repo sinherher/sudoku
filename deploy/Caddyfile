@@ -5,12 +5,29 @@
 	}
 }
 
+(site_routes) {
+	encode zstd gzip
+
+	# Project: Sudoku Duel (/sudoku/)
+	@sudoku {
+		path /sudoku /sudoku/*
+	}
+	handle @sudoku {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	# Root & additional static/subpath projects (/var/www/html)
+	handle {
+		root * /var/www/html
+		file_server
+	}
+}
+
 etender-h.toniclab.ai {
 	tls {
 		on_demand
 	}
-	encode zstd gzip
-	reverse_proxy 127.0.0.1:3000
+	import site_routes
 }
 
 http://etender-h.toniclab.ai {
@@ -19,11 +36,9 @@ http://etender-h.toniclab.ai {
 
 https://129.121.94.133 {
 	tls internal
-	encode zstd gzip
-	reverse_proxy 127.0.0.1:3000
+	import site_routes
 }
 
 http://129.121.94.133, http:// {
-	encode zstd gzip
-	reverse_proxy 127.0.0.1:3000
+	import site_routes
 }

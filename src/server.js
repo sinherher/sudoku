@@ -18,8 +18,18 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
 };
 
+export function normalizeBasePath(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  let p = raw.trim();
+  if (!p || p === '/') return '';
+  if (!p.startsWith('/')) p = '/' + p;
+  p = p.replace(/\/+$/, '');
+  return p === '/' ? '' : p;
+}
+
 export function createSudokuServer(options = {}) {
   const publicDir = options.publicDir ?? DEFAULT_PUBLIC_DIR;
+  const basePath = normalizeBasePath(options.basePath ?? process.env.BASE_PATH ?? '');
   const gameManager = new GameManager(options);
 
   const httpServer = http.createServer(async (req, res) => {
@@ -29,7 +39,11 @@ export function createSudokuServer(options = {}) {
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Referrer-Policy', 'same-origin');
 
-      if (req.method === 'GET' && reqUrl.pathname === '/api/health') {
+      const healthPath = basePath ? `${basePath}/api/health` : '/api/health';
+      if (
+        req.method === 'GET' &&
+        (reqUrl.pathname === '/api/health' || reqUrl.pathname === healthPath)
+      ) {
         const stats = gameManager.getStats();
         res.writeHead(200, {
           'Content-Type': 'application/json; charset=utf-8',
@@ -38,6 +52,7 @@ export function createSudokuServer(options = {}) {
         res.end(
           JSON.stringify({
             ok: true,
+            basePath: basePath || '/',
             activeRooms: stats.activeRooms,
             queuedPlayers: stats.queuedPlayers,
             uptime: Math.round(process.uptime()),
@@ -60,7 +75,22 @@ export function createSudokuServer(options = {}) {
         return;
       }
 
-      let relPath = decodeURIComponent(reqUrl.pathname);
+      let subPathname = reqUrl.pathname;
+      if (basePath) {
+        if (subPathname === basePath) {
+          res.writeHead(308, { Location: `${basePath}/${reqUrl.search}` });
+          res.end();
+          return;
+        }
+        if (!subPathname.startsWith(basePath + '/')) {
+          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('Not Found');
+          return;
+        }
+        subPathname = subPathname.slice(basePath.length);
+      }
+
+      let relPath = decodeURIComponent(subPathname);
       if (relPath === '/') relPath = '/index.html';
 
       const targetPath = path.resolve(publicDir, '.' + relPath);
@@ -84,20 +114,40 @@ export function createSudokuServer(options = {}) {
 
       res.writeHead(200, {
         'Content-Type': contentType,
-        'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300',
+        'Cache-Control': 'no-cache',
       });
       if (req.method === 'HEAD') {
         res.end();
       } else {
         res.end(body);
       }
-    } catch (err) {
+    } catch {
       res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: false, error: 'Internal Server Error' }));
     }
   });
 
-  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  const wss = new WebSocketServer({ noServer: true });
+  const allowedWsPaths = basePath ? new Set([`${basePath}/ws`, '/ws']) : new Set(['/ws']);
+
+  httpServer.on('upgrade', (req, socket, head) => {
+    let pathname = '';
+    try {
+      pathname = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`).pathname;
+    } catch {
+      socket.destroy();
+      return;
+    }
+
+    if (!allowedWsPaths.has(pathname)) {
+      socket.destroy();
+      return;
+    }
+
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      wss.emit('connection', ws, req);
+    });
+  });
 
   const heartbeatInterval = setInterval(() => {
     for (const client of wss.clients) {
@@ -170,7 +220,8 @@ if (isMain) {
   const server = createSudokuServer();
   server.listen(port, host).then((addr) => {
     const shownHost = typeof addr === 'object' && addr ? `${addr.address}:${addr.port}` : String(port);
-    console.log(`Sudoku Duel server listening on http://${shownHost}`);
+    const bp = normalizeBasePath(process.env.BASE_PATH || '');
+    console.log(`Sudoku Duel server listening on http://${shownHost}${bp || '/'}`);
   });
 
   const shutdown = async () => {

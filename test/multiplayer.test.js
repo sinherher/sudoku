@@ -340,3 +340,55 @@ describe('Multiplayer Sudoku Duel Server', () => {
     }
   });
 });
+
+describe('Subfolder Hosting (BASE_PATH=/sudoku)', () => {
+  let subServer;
+  let baseUrl;
+  let subWsUrl;
+
+  before(async () => {
+    subServer = createSudokuServer({
+      basePath: '/sudoku',
+      countdownMs: 100,
+    });
+    const addr = await subServer.listen(0, '127.0.0.1');
+    baseUrl = `http://127.0.0.1:${addr.port}`;
+    subWsUrl = `ws://127.0.0.1:${addr.port}/sudoku/ws`;
+  });
+
+  after(async () => {
+    await subServer.close();
+  });
+
+  it('redirects /sudoku to /sudoku/, serves assets under /sudoku/, returns 404 elsewhere, and upgrades /sudoku/ws', async () => {
+    const redir = await fetch(`${baseUrl}/sudoku?room=AB12`, { redirect: 'manual' });
+    assert.equal(redir.status, 308);
+    assert.equal(redir.headers.get('location'), '/sudoku/?room=AB12');
+
+    const htmlRes = await fetch(`${baseUrl}/sudoku/`);
+    assert.equal(htmlRes.status, 200);
+    const html = await htmlRes.text();
+    assert.ok(html.includes('./js/app.js'));
+    assert.ok(html.includes('./css/index.css'));
+
+    const healthRes = await fetch(`${baseUrl}/sudoku/api/health`);
+    assert.equal(healthRes.status, 200);
+    const health = await healthRes.json();
+    assert.equal(health.ok, true);
+    assert.equal(health.basePath, '/sudoku');
+
+    const otherRes = await fetch(`${baseUrl}/other`);
+    assert.equal(otherRes.status, 404);
+
+    const client = new TestClient(subWsUrl);
+    await client.connect();
+    try {
+      client.send({ type: 'hello', token: 'sub-token-1111', nickname: 'SubPlayer' });
+      const welcome = await client.waitFor('welcome');
+      assert.equal(welcome.nickname, 'SubPlayer');
+    } finally {
+      await client.close();
+    }
+  });
+});
+

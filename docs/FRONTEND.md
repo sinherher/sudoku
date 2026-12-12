@@ -68,10 +68,12 @@ Active whenever `#view-arena` is visible, `#result-modal` is hidden, and focus i
 
 ## 4. Invite Links, Clipboard Fallback & Persistence
 
-### Invite Link Flow (`?room=CODE`)
+### Invite Link Flow (`?room=CODE`) & Subfolder Hosting
+- `public/index.html` references `./favicon.svg`, `./css/index.css`, and `./js/app.js` relatively, and `WsClient` derives the WebSocket endpoint from `window.location.pathname` (`wss://<host>/sudoku/ws` in production).
+- `getInviteUrl(code)` builds `${origin}${basePath}/?room=${code}` so shared invite links work seamlessly under `/sudoku/`.
 - Room codes can be copied in the Waiting Room via `#btn-copy-link` or selected directly from the read-only `#invite-url-input`.
 - Because `navigator.clipboard.writeText()` is restricted on non-HTTPS origins and some embedded frames, `app.js` checks `navigator.clipboard && window.isSecureContext` and falls back to synchronous `legacyCopyText()` (`<textarea readonly>` + `document.execCommand('copy')`). If copying is blocked by browser policy, `#invite-url-input` is focused and selected with `copyManualPrompt`.
-- Opening `/?room=K7M4` pre-fills `#join-code-input`, stores `state.pendingJoinCode`, and sends `join_room` once `welcome` arrives (unless `welcome.inRoom` indicates the tab is already rejoining an active room).
+- Opening `/sudoku/?room=K7M4` pre-fills `#join-code-input`, stores `state.pendingJoinCode`, and sends `join_room` once `welcome` arrives (unless `welcome.inRoom` indicates the tab is already rejoining an active room).
 
 ### Browser Storage Keys
 

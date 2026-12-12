@@ -17,7 +17,8 @@ export class WsClient {
     }
 
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const url = `${proto}//${window.location.host}/ws`;
+    const basePath = window.location.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '');
+    const url = `${proto}//${window.location.host}${basePath}/ws`;
     this.onStatus('connecting');
 
     const socket = new WebSocket(url);

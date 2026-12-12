@@ -2,7 +2,7 @@
 
 A real-time, 2-player competitive Sudoku (**數獨對決**) web mini-game with a tactile paper-and-ink aesthetic, bilingual **繁體中文 / English** interface, Dark Mode, and server-authoritative anti-cheat gameplay.
 
-- **Live Production App:** https://etender-h.toniclab.ai
+- **Live Production App:** https://etender-h.toniclab.ai/sudoku/
 - **Source Repository:** https://github.com/sinherher/sudoku
 
 ---
@@ -25,22 +25,22 @@ sudoku/
 ├── src/
 │   ├── sudoku.js             # Bitmask MRV solver & unique-solution puzzle generator
 │   ├── game-manager.js       # Rooms, matchmaking queue, 60s reconnect & match state
-│   └── server.js             # HTTP static server, /api/health, /api/caddy-ask & /ws
+│   └── server.js             # HTTP static server (BASE_PATH aware), /api/health, /api/caddy-ask & /ws
 ├── public/
-│   ├── index.html            # Single-page semantic HTML5 shell
+│   ├── index.html            # Single-page semantic HTML5 shell (relative ./ assets)
 │   ├── favicon.svg           # Vector 3×3 ink icon
 │   ├── css/index.css         # Vanilla CSS Light (Washi Paper) & Dark (Slate) themes
 │   └── js/
 │       ├── app.js            # UI controller, keyboard shortcuts, audio & clipboard
 │       ├── board.js          # 9×9 grid, 3×3 notes, undo stack & blind mini-grid
-│       ├── ws-client.js      # Reconnecting WebSocket client
+│       ├── ws-client.js      # Reconnecting WebSocket client (subfolder-aware)
 │       └── i18n.js           # 繁體中文 / English translations
 ├── test/
 │   ├── sudoku.test.js        # Sudoku engine & uniqueness unit tests
-│   └── multiplayer.test.js   # End-to-end 2-player WebSocket integration tests
+│   └── multiplayer.test.js   # End-to-end 2-player WebSocket & BASE_PATH integration tests
 ├── deploy/
-│   ├── Caddyfile             # Caddy reverse proxy + on-demand Let's Encrypt TLS
-│   ├── etender-sudoku.service # systemd unit for Node.js service
+│   ├── Caddyfile             # Multi-project Caddy reverse proxy + on-demand TLS
+│   ├── sudoku.service        # systemd unit for Node.js service (/opt/sudoku)
 │   └── setup.sh              # Idempotent Ubuntu provisioning & deploy script
 ├── docs/
 │   ├── ARCHITECTURE.md       # System topology, Sudoku engine & anti-cheat design

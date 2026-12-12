@@ -1,18 +1,19 @@
 # HTTP & WebSocket Protocol Reference
 
-This document specifies all HTTP endpoints and `/ws` WebSocket messages exchanged between browser clients and [`src/server.js`](../src/server.js) / [`src/game-manager.js`](../src/game-manager.js).
+This document specifies all HTTP endpoints and WebSocket messages exchanged between browser clients and [`src/server.js`](../src/server.js) / [`src/game-manager.js`](../src/game-manager.js). In production (`BASE_PATH=/sudoku`), endpoints are mounted under `/sudoku/` (`https://etender-h.toniclab.ai/sudoku/`).
 
 ---
 
 ## 1. HTTP Endpoints
 
-### `GET /api/health`
+### `GET /sudoku/api/health` (and `GET /api/health`)
 Returns live server status for monitoring and readiness probes.
 
 **Response (`200 OK`, `Cache-Control: no-store`):**
 ```json
 {
   "ok": true,
+  "basePath": "/sudoku",
   "activeRooms": 1,
   "queuedPlayers": 0,
   "uptime": 422
@@ -25,17 +26,20 @@ Used by Caddy's `on_demand_tls` directive in [`deploy/Caddyfile`](../deploy/Cadd
 - Returns `200 OK` (`"ok"`) when `domain` (case-insensitive) equals `etender-h.toniclab.ai`.
 - Returns `403 Forbidden` (`"denied"`) for any other domain or missing parameter.
 
-### Static Assets (`GET` / `HEAD`)
-- Serves files under [`public/`](../public) with UTF-8 MIME types (`.html`, `.css`, `.js`, `.json`, `.svg`, `.png`, `.ico`).
-- Unknown non-API routes fall back to `public/index.html` (`Cache-Control: no-cache` for `.html`, `public, max-age=300` for versioned/static assets).
+### Static Assets & Subfolder Routing (`GET` / `HEAD`)
+- When `BASE_PATH` is set (e.g. `/sudoku`):
+  - `GET /sudoku` (or `/sudoku?room=CODE`) responds with `308 Permanent Redirect` to `/sudoku/` (preserving query string) so relative browser asset paths resolve inside `/sudoku/`.
+  - Requests outside `BASE_PATH` (other than `/api/health` and `/api/caddy-ask`) return `404 Not Found`.
+- Serves files under [`public/`](../public) with UTF-8 MIME types (`.html`, `.css`, `.js`, `.json`, `.svg`, `.png`, `.ico`) and `Cache-Control: no-cache`.
+- Unknown non-API routes within `BASE_PATH` fall back to `public/index.html`.
 - Sets `X-Content-Type-Options: nosniff` and `Referrer-Policy: same-origin`.
 
 ---
 
-## 2. WebSocket Lifecycle (`/ws`)
+## 2. WebSocket Lifecycle (`<basePath>/ws`)
 
-1. Client opens `ws://<host>/ws` (or `wss://<host>/ws` over HTTPS).
-2. Server runs a `25,000 ms` WebSocket `ping`/`pong` heartbeat; unresponsive sockets are terminated on the next cycle.
+1. Client opens `wss://<host>/sudoku/ws` in production (`ws://<host>/ws` when `BASE_PATH` is unset).
+2. Server uses `WebSocketServer({ noServer: true })` and validates the upgrade path against `${basePath}/ws` and `/ws`, running a `25,000 ms` `ping`/`pong` heartbeat.
 3. Immediately after `open`, the client sends `{ "type": "hello", "token": "...", "nickname": "..." }`.
 4. Server binds the socket to the sanitized `token` (creating a UUID if absent) and responds with `welcome` (plus `room_state` and `match_sync` if the token is rejoining an active room).
 
