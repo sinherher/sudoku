@@ -1,4 +1,4 @@
-# 數獨對決 Sudoku Duel (`etender`)
+# 數獨對決 Sudoku Duel
 
 A real-time, 2-player competitive Sudoku (**數獨對決**) web mini-game with a tactile paper-and-ink aesthetic, bilingual **繁體中文 / English** interface, Dark Mode, and server-authoritative anti-cheat gameplay.
 
