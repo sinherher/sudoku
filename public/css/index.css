@@ -579,9 +579,19 @@ input:focus-visible {
   color: var(--ink-primary);
 }
 
+.invite-url-input {
+  max-width: 360px;
+  height: 36px;
+  font-size: 0.8rem;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
 .copy-row {
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 

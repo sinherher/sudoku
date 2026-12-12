@@ -128,6 +128,7 @@ const el = {
   btnCancelQueue: document.getElementById('btn-cancel-queue'),
 
   roomCodeDisplay: document.getElementById('room-code-display'),
+  inviteUrlInput: document.getElementById('invite-url-input'),
   btnCopyLink: document.getElementById('btn-copy-link'),
   copyFeedback: document.getElementById('copy-feedback'),
   waitDiffBtns: Array.from(document.querySelectorAll('[data-wait-diff]')),
@@ -329,6 +330,7 @@ function renderRoomState(room) {
     setView('room');
     el.resultModal.hidden = true;
     el.roomCodeDisplay.textContent = room.code;
+    el.inviteUrlInput.value = `${window.location.origin}/?room=${encodeURIComponent(room.code)}`;
 
     const p0 = room.players.find((p) => p.slot === 0);
     const p1 = room.players.find((p) => p.slot === 1);
@@ -787,18 +789,70 @@ el.joinForm.addEventListener('submit', (e) => {
   });
 });
 
+function legacyCopyText(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.top = '-9999px';
+  ta.style.left = '-9999px';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  try {
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    document.body.removeChild(ta);
+  }
+}
+
+let copyFeedbackTimer = null;
+
+function showCopyStatus(message, isSuccess) {
+  el.copyFeedback.textContent = message;
+  el.copyFeedback.style.color = isSuccess ? 'var(--accent-jade)' : 'var(--accent-amber)';
+  el.copyFeedback.hidden = false;
+  if (copyFeedbackTimer) clearTimeout(copyFeedbackTimer);
+  copyFeedbackTimer = setTimeout(() => {
+    el.copyFeedback.hidden = true;
+  }, 2600);
+}
+
+el.inviteUrlInput.addEventListener('click', () => {
+  el.inviteUrlInput.focus();
+  el.inviteUrlInput.select();
+  el.inviteUrlInput.setSelectionRange(0, el.inviteUrlInput.value.length);
+});
+
 el.btnCopyLink.addEventListener('click', async () => {
   if (!state.room?.code) return;
   const inviteUrl = `${window.location.origin}/?room=${encodeURIComponent(state.room.code)}`;
-  try {
-    await navigator.clipboard.writeText(inviteUrl);
-  } catch {
-    // fallback hidden copy not strictly needed; still show confirmation
+  const tr = t();
+
+  let copied = false;
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      copied = true;
+    } catch {
+      copied = legacyCopyText(inviteUrl);
+    }
+  } else {
+    copied = legacyCopyText(inviteUrl);
   }
-  el.copyFeedback.hidden = false;
-  setTimeout(() => {
-    el.copyFeedback.hidden = true;
-  }, 2200);
+
+  if (copied) {
+    showCopyStatus(tr.copyFeedback, true);
+  } else {
+    el.inviteUrlInput.focus();
+    el.inviteUrlInput.select();
+    el.inviteUrlInput.setSelectionRange(0, inviteUrl.length);
+    showCopyStatus(tr.copyManualPrompt, false);
+  }
 });
 
 for (const btn of el.waitDiffBtns) {
