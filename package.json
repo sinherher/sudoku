@@ -1,0 +1,18 @@
+{
+  "name": "etender-sudoku-duel",
+  "version": "1.0.0",
+  "description": "Real-time 2-player competitive Sudoku (數獨對決) web mini-game",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

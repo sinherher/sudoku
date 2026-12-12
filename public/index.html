@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>數獨對決 Sudoku Duel — 雙人即時線上數獨競賽</title>
+  <meta name="description" content="與好友或線上對手即時競速解數獨！支援私密房間邀請連結、快速配對、單人練習、自動清除筆記與雙語介面。" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/index.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none">
+            <rect x="6" y="6" width="52" height="52" rx="8" stroke="currentColor" stroke-width="4"/>
+            <line x1="23.3" y1="7" x2="23.3" y2="57" stroke="currentColor" stroke-width="2.4"/>
+            <line x1="40.7" y1="7" x2="40.7" y2="57" stroke="currentColor" stroke-width="2.4"/>
+            <line x1="7" y1="23.3" x2="57" y2="23.3" stroke="currentColor" stroke-width="2.4"/>
+            <line x1="7" y1="40.7" x2="57" y2="40.7" stroke="currentColor" stroke-width="2.4"/>
+            <rect x="44" y="44" width="10" height="10" rx="2" fill="#D94826"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 id="brand-title" class="brand-title">數獨對決</h1>
+          <span id="brand-sub" class="brand-sub">雙人即時競速 · Sudoku Duel</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div id="conn-badge" class="conn-badge" data-state="connecting" aria-live="polite">
+          <span class="conn-dot"></span>
+          <span id="conn-label">連線中…</span>
+        </div>
+        <button id="btn-lang" class="icon-chip" type="button" aria-label="Switch language">繁 / EN</button>
+        <button id="btn-sound" class="icon-chip" type="button" aria-label="Toggle sound" aria-pressed="true">🔊</button>
+        <button id="btn-theme" class="icon-chip" type="button" aria-label="Toggle dark mode">🌙</button>
+      </div>
+    </header>
+
+    <div id="emoji-toast-feed" class="emoji-toast-feed" aria-live="polite"></div>
+
+    <main class="main-stage">
+      <!-- ==================== LOBBY VIEW ==================== -->
+      <section id="view-lobby" class="lobby-wrap" aria-label="Game lobby">
+        <div class="paper-card">
+          <div class="lobby-hero">
+            <h2 id="lobby-heading" class="lobby-heading">同題競速，先解完者勝。</h2>
+            <p id="lobby-lead" class="lobby-lead">兩位玩家各自挑戰同一盤 9×9 數獨，即時追蹤對手完成進度，每人限失誤 3 次。</p>
+          </div>
+
+          <div class="lobby-section">
+            <label id="label-nickname" class="field-label" for="nickname-input">玩家暱稱</label>
+            <input id="nickname-input" class="text-input" type="text" maxlength="20" placeholder="輸入你的暱稱…" autocomplete="nickname" />
+          </div>
+
+          <div class="lobby-section">
+            <span id="label-difficulty" class="field-label">選擇難度</span>
+            <div class="diff-group" role="group" aria-label="Difficulty">
+              <button id="diff-easy" class="diff-pill" type="button" data-diff="easy" aria-pressed="false">
+                <span class="diff-name" data-i18n="diffEasy">簡單</span>
+                <span class="diff-clues mono">~40</span>
+              </button>
+              <button id="diff-medium" class="diff-pill" type="button" data-diff="medium" aria-pressed="true">
+                <span class="diff-name" data-i18n="diffMedium">中等</span>
+                <span class="diff-clues mono">~32</span>
+              </button>
+              <button id="diff-hard" class="diff-pill" type="button" data-diff="hard" aria-pressed="false">
+                <span class="diff-name" data-i18n="diffHard">困難</span>
+                <span class="diff-clues mono">~27</span>
+              </button>
+              <button id="diff-expert" class="diff-pill" type="button" data-diff="expert" aria-pressed="false">
+                <span class="diff-name" data-i18n="diffExpert">專家</span>
+                <span class="diff-clues mono">~24</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="action-stack">
+            <button id="btn-create-room" class="btn btn-primary" type="button">建立好友房間</button>
+
+            <div class="dual-row">
+              <button id="btn-quick-match" class="btn btn-vermilion" type="button">快速配對</button>
+              <button id="btn-solo" class="btn btn-secondary" type="button">單人練習</button>
+            </div>
+
+            <form id="join-form" class="join-row">
+              <input id="join-code-input" class="text-input mono code-input" type="text" maxlength="6" placeholder="輸入房號" aria-label="Room code" />
+              <button id="btn-join-room" class="btn btn-secondary" type="submit">加入房間</button>
+            </form>
+          </div>
+
+          <div id="queue-panel" class="queue-panel" hidden>
+            <div class="queue-status">
+              <span class="spinner" aria-hidden="true"></span>
+              <div>
+                <div id="queue-title" style="font-weight:700;font-size:0.9rem;">正在尋找對手…</div>
+                <div id="queue-meta" class="mono" style="font-size:0.78rem;color:var(--ink-secondary);">00:00</div>
+              </div>
+            </div>
+            <button id="btn-cancel-queue" class="btn btn-ghost" type="button" style="min-height:36px;padding:0 12px;font-size:0.82rem;">取消</button>
+          </div>
+        </div>
+
+        <div id="rules-footnote" class="rules-footnote">
+          <span>♥ 每局 3 次失誤機會</span>
+          <span>✏️ 雙人模式禁用提示</span>
+          <span>⚡ 斷線保留 60 秒重連</span>
+        </div>
+      </section>
+
+      <!-- ==================== WAITING ROOM VIEW ==================== -->
+      <section id="view-room" class="room-wrap" hidden aria-label="Waiting room">
+        <div class="paper-card">
+          <div class="room-code-box">
+            <span id="waiting-code-label" class="room-code-label">房間代碼</span>
+            <div id="room-code-display" class="room-code-value mono">----</div>
+            <div class="copy-row">
+              <button id="btn-copy-link" class="btn btn-primary" type="button" style="min-height:38px;padding:0 16px;font-size:0.86rem;">複製邀請連結</button>
+              <span id="copy-feedback" style="font-size:0.82rem;font-weight:700;color:var(--accent-jade);" hidden>已複製！</span>
+            </div>
+          </div>
+
+          <div>
+            <span id="waiting-diff-label" class="field-label">本局難度</span>
+            <div class="diff-group" role="group" aria-label="Room difficulty">
+              <button id="wait-diff-easy" class="diff-pill" type="button" data-wait-diff="easy" aria-pressed="false">
+                <span class="diff-name" data-i18n="diffEasy">簡單</span>
+              </button>
+              <button id="wait-diff-medium" class="diff-pill" type="button" data-wait-diff="medium" aria-pressed="true">
+                <span class="diff-name" data-i18n="diffMedium">中等</span>
+              </button>
+              <button id="wait-diff-hard" class="diff-pill" type="button" data-wait-diff="hard" aria-pressed="false">
+                <span class="diff-name" data-i18n="diffHard">困難</span>
+              </button>
+              <button id="wait-diff-expert" class="diff-pill" type="button" data-wait-diff="expert" aria-pressed="false">
+                <span class="diff-name" data-i18n="diffExpert">專家</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="players-duel-preview">
+            <div id="wait-slot-0" class="player-slot-card">
+              <span class="slot-tag" id="wait-tag-0">玩家 1</span>
+              <div class="slot-name" id="wait-name-0">—</div>
+            </div>
+            <div class="vs-badge">VS</div>
+            <div id="wait-slot-1" class="player-slot-card is-empty">
+              <span class="slot-tag" id="wait-tag-1">玩家 2</span>
+              <div class="slot-name" id="wait-name-1">等待好友加入…</div>
+            </div>
+          </div>
+
+          <div id="countdown-banner" class="countdown-banner" hidden>
+            <span id="countdown-label" style="font-size:0.86rem;font-weight:700;">對手已就緒，即將開始</span>
+            <span id="countdown-number" class="countdown-number mono">3</span>
+          </div>
+
+          <div class="room-footer">
+            <button id="btn-leave-waiting" class="btn btn-ghost" type="button">離開房間</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MATCH ARENA VIEW ==================== -->
+      <section id="view-arena" class="arena-grid" hidden aria-label="Sudoku duel arena">
+        <div class="board-column">
+          <div class="hud-strip">
+            <div class="hud-left">
+              <span id="arena-diff-badge" class="diff-tag">中等</span>
+              <span id="match-timer" class="timer-pill mono">00:00</span>
+            </div>
+            <div class="hud-right">
+              <div id="player-lives" class="lives-row" aria-label="Lives remaining">
+                <span class="heart">♥</span><span class="heart">♥</span><span class="heart">♥</span>
+              </div>
+              <span id="my-progress-text" class="progress-pill mono">0%</span>
+              <button id="btn-leave-match" class="btn-leave-inline" type="button">離開</button>
+            </div>
+          </div>
+
+          <div id="sudoku-board" class="board-frame" role="grid" aria-label="9 by 9 Sudoku board"></div>
+
+          <div id="tools-row" class="tools-row">
+            <button id="btn-notes-toggle" class="tool-btn" type="button" aria-pressed="false">
+              <span>✏️</span>
+              <span id="label-notes">筆記</span>
+              <span id="notes-status-badge" class="notes-badge">OFF</span>
+            </button>
+            <button id="btn-undo" class="tool-btn" type="button" disabled>
+              <span>↩</span>
+              <span id="label-undo">復原</span>
+            </button>
+            <button id="btn-erase" class="tool-btn" type="button">
+              <span>⌫</span>
+              <span id="label-erase">清除</span>
+            </button>
+            <button id="btn-hint" class="tool-btn" type="button" hidden>
+              <span>💡</span>
+              <span id="label-hint">提示</span>
+            </button>
+          </div>
+
+          <div id="numpad" class="numpad" role="group" aria-label="Number pad">
+            <button id="numpad-1" class="num-btn" type="button" data-num="1"><span class="num-face">1</span><span class="num-rem">9</span></button>
+            <button id="numpad-2" class="num-btn" type="button" data-num="2"><span class="num-face">2</span><span class="num-rem">9</span></button>
+            <button id="numpad-3" class="num-btn" type="button" data-num="3"><span class="num-face">3</span><span class="num-rem">9</span></button>
+            <button id="numpad-4" class="num-btn" type="button" data-num="4"><span class="num-face">4</span><span class="num-rem">9</span></button>
+            <button id="numpad-5" class="num-btn" type="button" data-num="5"><span class="num-face">5</span><span class="num-rem">9</span></button>
+            <button id="numpad-6" class="num-btn" type="button" data-num="6"><span class="num-face">6</span><span class="num-rem">9</span></button>
+            <button id="numpad-7" class="num-btn" type="button" data-num="7"><span class="num-face">7</span><span class="num-rem">9</span></button>
+            <button id="numpad-8" class="num-btn" type="button" data-num="8"><span class="num-face">8</span><span class="num-rem">9</span></button>
+            <button id="numpad-9" class="num-btn" type="button" data-num="9"><span class="num-face">9</span><span class="num-rem">9</span></button>
+          </div>
+        </div>
+
+        <aside id="opponent-panel" class="opponent-panel" aria-label="Opponent progress">
+          <div class="opp-header">
+            <div class="opp-identity">
+              <span id="opp-role-label" class="opp-role-label">對手進度</span>
+              <span id="opp-name" class="opp-name">—</span>
+            </div>
+            <div id="series-score" class="score-pill mono">0 : 0</div>
+          </div>
+
+          <div class="opp-body-grid">
+            <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+              <div class="opp-stats-row">
+                <div id="opp-lives" class="lives-row" aria-label="Opponent lives">
+                  <span class="heart">♥</span><span class="heart">♥</span><span class="heart">♥</span>
+                </div>
+                <span id="opp-progress-pct" class="mono">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="opp-progress-bar" class="progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="minigrid-wrap">
+              <div id="opponent-minigrid" class="opponent-minigrid" aria-hidden="true"></div>
+              <span id="minigrid-caption" class="minigrid-caption">對手盲視進度圖</span>
+            </div>
+          </div>
+
+          <div id="opp-reconnect-banner" class="reconnect-banner" hidden>
+            對手暫時斷線，等待重連中…
+          </div>
+
+          <div id="emoji-bar" class="emoji-bar" role="group" aria-label="Quick reactions">
+            <button class="emoji-btn" type="button" data-emoji="👍" aria-label="Thumbs up">👍</button>
+            <button class="emoji-btn" type="button" data-emoji="🔥" aria-label="Fire">🔥</button>
+            <button class="emoji-btn" type="button" data-emoji="😱" aria-label="Surprised">😱</button>
+            <button class="emoji-btn" type="button" data-emoji="🤔" aria-label="Thinking">🤔</button>
+            <button class="emoji-btn" type="button" data-emoji="🎉" aria-label="Celebrate">🎉</button>
+            <button class="emoji-btn" type="button" data-emoji="👏" aria-label="Clap">👏</button>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MATCH RESULT MODAL ==================== -->
+  <div id="result-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title">獲勝！</h2>
+        <p id="modal-reason" class="modal-reason">你率先完成全部數獨格子</p>
+      </div>
+
+      <div id="result-series-row" style="text-align:center;">
+        <span id="result-series-badge" class="score-pill mono">1 : 0</span>
+      </div>
+
+      <div id="stats-compare" class="stats-compare">
+        <div class="stat-box">
+          <div id="stat-you-name" class="stat-box-title">你</div>
+          <div class="stat-line"><span data-i18n="statTime">用時</span><strong id="stat-you-time" class="mono">00:00</strong></div>
+          <div class="stat-line"><span data-i18n="statProgress">進度</span><strong id="stat-you-progress" class="mono">100%</strong></div>
+          <div class="stat-line"><span data-i18n="statMistakes">失誤</span><strong id="stat-you-mistakes" class="mono">0</strong></div>
+        </div>
+        <div id="stat-opp-box" class="stat-box">
+          <div id="stat-opp-name" class="stat-box-title">對手</div>
+          <div class="stat-line"><span data-i18n="statProgress">進度</span><strong id="stat-opp-progress" class="mono">82%</strong></div>
+          <div class="stat-line"><span data-i18n="statMistakes">失誤</span><strong id="stat-opp-mistakes" class="mono">1</strong></div>
+          <div class="stat-line"><span data-i18n="statLives">剩餘生命</span><strong id="stat-opp-lives" class="mono">2</strong></div>
+        </div>
+      </div>
+
+      <div id="result-diff-section">
+        <span id="result-diff-label" class="field-label">下一局難度</span>
+        <div class="diff-group" role="group" aria-label="Next round difficulty">
+          <button class="diff-pill" type="button" data-result-diff="easy" aria-pressed="false">
+            <span class="diff-name" data-i18n="diffEasy">簡單</span>
+          </button>
+          <button class="diff-pill" type="button" data-result-diff="medium" aria-pressed="true">
+            <span class="diff-name" data-i18n="diffMedium">中等</span>
+          </button>
+          <button class="diff-pill" type="button" data-result-diff="hard" aria-pressed="false">
+            <span class="diff-name" data-i18n="diffHard">困難</span>
+          </button>
+          <button class="diff-pill" type="button" data-result-diff="expert" aria-pressed="false">
+            <span class="diff-name" data-i18n="diffExpert">專家</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-rematch" class="btn btn-primary" type="button">再戰一局</button>
+        <button id="btn-back-lobby" class="btn btn-secondary" type="button">返回大廳</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

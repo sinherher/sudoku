@@ -1,0 +1,17 @@
+[Unit]
+Description=Sudoku Duel (etender) Multiplayer Web Server
+After=network.target
+
+[Service]
+Type=simple
+User=herman
+WorkingDirectory=/opt/etender
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3000
+ExecStart=/usr/bin/node /opt/etender/src/server.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
